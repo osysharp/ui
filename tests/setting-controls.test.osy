@@ -64,7 +64,8 @@ void a_choice_saves_at_once_and_undo_puts_it_back() {
 }
 
 /// A typed number stays in its box until Save: Save refuses one outside the range and says so under the box, storing
-/// nothing; a number inside it is stored, and the row says it is set for the product with a way back to 200,000.
+/// nothing; a number inside it is stored (Enter saves as Save does), and the row says it is set for the product with a
+/// way back to 200,000.
 [Test(ProductAtDefaults)]
 void a_typed_number_is_checked_on_save() {
   Ui.SignInAs(Ines);
@@ -74,7 +75,7 @@ void a_typed_number_is_checked_on_save() {
   Assert.Visible("Enter a number from 10,000 to 1,000,000.", within: "Session size");
   Assert.Equal(200000, StoredSessionSize());
   Ui.Fill("Session size", "150000");
-  Ui.Click("Save", within: "Session size");
+  Ui.Press("Enter");
   Assert.Hidden("Enter a number from");
   Assert.Equal(150000, StoredSessionSize());
   Assert.Visible("Set for Alpha", within: "Session size");
@@ -149,6 +150,61 @@ void a_setting_with_a_note_says_it_under_its_row() {
   Assert.Visible("Latest reason: out of scope", within: "Other products");
   Assert.Visible("Latest reason: simpler releases", within: "Unfinished items at release");
   Assert.Visible("Latest reason: cheaper sessions", within: "Session size");
+}
+
+string StoredBlockedDomains() {
+  var text = "";
+  runas (Ines) { text = ProductSettings.Single().BlockedDomains; }
+  return text;
+}
+
+/// A line of text is edited where it stands: typing shows Cancel and Save; Cancel and Escape put back what is stored and
+/// store nothing; Save stores what is typed and the row says it is set for the product; Enter saves as Save does.
+[Test(ProductAtDefaults)]
+void a_text_setting_is_typed_in_place_and_saved_or_cancelled() {
+  Ui.SignInAs(Ines);
+  Ui.Visit("/setting-text");
+  Assert.Value("Blocked domains", "");
+  Assert.Visible("Default", within: "Blocked domains");
+  Assert.Hidden("Save", within: "Blocked domains");
+  Ui.Fill("Blocked domains", "pinterest.com");
+  Ui.Click("Cancel", within: "Blocked domains");
+  Assert.Value("Blocked domains", "");
+  Assert.Hidden("Save", within: "Blocked domains");
+  Ui.Fill("Blocked domains", "pinterest.com");
+  Ui.Press("Escape");
+  Assert.Value("Blocked domains", "");
+  Assert.Equal("", StoredBlockedDomains());
+  Ui.Fill("Blocked domains", "pinterest.com, quora.com");
+  Ui.Click("Save", within: "Blocked domains");
+  Assert.Equal("pinterest.com, quora.com", StoredBlockedDomains());
+  Assert.Visible("Saved", within: "Blocked domains");
+  Assert.Visible("Set for Alpha", within: "Blocked domains");
+  Assert.Hidden("Cancel", within: "Blocked domains");
+  Ui.Fill("Blocked domains", "example.org/ads");
+  Ui.Press("Enter");
+  Assert.Equal("example.org/ads", StoredBlockedDomains());
+}
+
+/// Save asks the row's `maxLength` and the app's own `check` first: either refusal is said under the box and nothing is
+/// stored; a text both accept is stored.
+[Test(ProductAtDefaults)]
+void a_text_setting_says_the_apps_check_and_its_length_under_the_box() {
+  Ui.SignInAs(Ines);
+  Ui.Visit("/setting-text");
+  Ui.Fill("Blocked domains", "pinterest");
+  Ui.Click("Save", within: "Blocked domains");
+  Assert.Visible("Write each domain as example.com.", within: "Blocked domains");
+  Assert.Equal("", StoredBlockedDomains());
+  Ui.Fill("Blocked domains", "a-very-long-name-for-a-site-nobody-should-read-at-all.example.com");
+  Ui.Click("Save", within: "Blocked domains");
+  Assert.Visible("Enter at most 60 characters.", within: "Blocked domains");
+  Assert.Hidden("Write each domain as example.com.");
+  Assert.Equal("", StoredBlockedDomains());
+  Ui.Fill("Blocked domains", "pinterest.com");
+  Ui.Click("Save", within: "Blocked domains");
+  Assert.Hidden("Enter at most 60 characters.");
+  Assert.Equal("pinterest.com", StoredBlockedDomains());
 }
 
 /// A read-only number says its value in the app's own words when it passes `words:` — "8 dollars" — and as "8" otherwise.

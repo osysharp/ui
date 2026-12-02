@@ -108,6 +108,7 @@ translations ar {
   /// ConfirmStep · a button's label · at most ~12 characters
   /// shown through Button.label
   /// also in SettingNumber
+  /// also in SettingText
   button "Cancel" => "إلغاء";
 
   // ── DataGrid ──
@@ -587,6 +588,7 @@ translations ar {
   /// shown through Button.label
   /// beside: "Edited", "Discard"
   /// also in SettingNumber
+  /// also in SettingText
   /// also in SaveBar
   button "Save" => "حفظ";
   /// SaveActions · a button's label · at most ~10 characters
@@ -672,6 +674,7 @@ translations ar {
   /// placeholders: {setFor} = setFor (string)
   /// shown through SettingRowFace.chip
   /// also in SettingNumber
+  /// also in SettingText
   /// also in SettingRow
   text "Set for {setFor}" => "مُعيَّن لـ {setFor}";
 
@@ -735,7 +738,7 @@ translations ar {
   /// shown through problem
   /// also in SettingChoice
   /// also in SettingNumber
-  /// also in SaveBar
+  /// also in SettingText
   text "Not saved — {why}" => "لم يُحفظ: {why}";
   /// SettingSwitch · text on the page
   /// shown through SettingSwitch.offWord
@@ -747,6 +750,7 @@ translations ar {
   /// shown through problem
   /// also in SettingChoice
   /// also in SettingNumber
+  /// also in SettingText
   text "Say why first." => "اذكر السبب أولاً.";
   /// SettingSwitch · text on the page
   /// placeholders: {setFor} = setFor (string)
@@ -756,6 +760,15 @@ translations ar {
   /// placeholders: {setFor} = setFor (string)
   /// shown through SettingRowFace.chip
   text "Turned on for {setFor}" => "مفعّل لـ {setFor}";
+
+  // ── SettingText ──
+  /// SettingText · text on the page
+  /// placeholders: {maxLength} = maxLength.ToString(…) (int) — {maxLength} is a count: give one text per plural form
+  /// shown through problem
+  text "Enter at most {maxLength} characters." => { zero: "أدخل {maxLength} حرف على الأكثر.", one: "أدخل حرفًا واحدًا على الأكثر.", two: "أدخل حرفين على الأكثر.", few: "أدخل {maxLength} أحرف على الأكثر.", many: "أدخل {maxLength} حرفًا على الأكثر.", other: "أدخل {maxLength} حرف على الأكثر." };
+  /// SettingText · text on the page
+  /// shown through SettingText.emptyWords
+  text "Not set" => "غير محدد";
 
   // ── SettingsArea ──
   /// SettingsArea · a control's name for screen readers
@@ -1032,10 +1045,10 @@ translations ar {
 
   // ── WorkbenchShell ──
   /// WorkbenchShell · a control's name for screen readers
-  /// shown through WorkbenchMark.action
+  /// shown through WorkbenchMarkLinkGuarded.fold
   accessibleName "Hide the explorer" => "إخفاء المستكشف";
   /// WorkbenchShell · a control's name for screen readers
-  /// shown through WorkbenchMark.action
+  /// shown through WorkbenchMarkLinkGuarded.fold
   accessibleName "Show the explorer" => "إظهار المستكشف";
   /// WorkbenchShell · a button's label · at most ~24 characters
   /// shown through IconButton.label

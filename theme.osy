@@ -119,7 +119,7 @@ theme Ui {
     SpinnerInk    = "currentColor";       // the runtime's busy spinner (`.osy-spinner`) — the control's own text colour until a look says otherwise
 
     // ⭐ SETTINGS EDITED IN PLACE (SettingControls.osy — SettingsCard, SettingSwitch, SettingChoice, SettingNumber,
-    //    SettingAlways, SettingRow(name: …)). Each defaults to a token the kit already had; a look states its design's.
+    //    SettingText, SettingAlways, SettingRow(name: …)). Each defaults to a token the kit already had; a look states its design's.
     SettingsCardBg     = Colors.Surface;       // a settings card's ground…
     SettingsCardLine   = Colors.CardLine;      // …and its edge
     SettingNameInk     = Colors.OnSurface;     // a setting's name, and a read-only value

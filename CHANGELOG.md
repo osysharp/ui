@@ -1,5 +1,14 @@
 # Osysharp.Ui — changes
 
+## 3.14.0
+- `SettingText` — a line of text edited in place, beside `SettingSwitch`, `SettingChoice` and `SettingNumber`: the number's
+  box, place and size, `placeholder` while it is empty, Cancel and Save once it is typed, `maxLength` ("Enter at most 2,000
+  characters.") and the app's own `check` on Save (it answers "" or the sentence said under the box), and every row's
+  provenance, `reason:`, `saveWith`, `saves: Explicit`, `note:` and `chipless:`. Read-only it wraps however long, and an
+  empty one says `emptyWords` ("Not set").
+- Enter saves and Escape cancels a typed `SettingNumber` or `SettingText`, as their Save and Cancel do. Cancel now also puts
+  the stored value back in the number's box.
+
 ## 3.5.0
 - `note:` on `SettingSwitch`, `SettingChoice` and `SettingNumber` — a line on the row's provenance line (the latest reason).
 - `words:` on `SettingNumber` — a read-only number said in the app's own words ("8 dollars"), a display formatter.

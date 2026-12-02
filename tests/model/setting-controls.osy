@@ -18,6 +18,7 @@ entity ProductSettings {
   bool SearchOtherProducts = true;
   bool SearchPlan = true;
   bool SearchSessions = true;
+  [MaxLength(2000)] string BlockedDomains = "";
   security {
     allow read when IsFramer;
     allow create, update when IsOwner;
@@ -146,4 +147,33 @@ component SettingNotesPage() {
       }
     }
   }
+}
+
+/// A line of text edited in place (`SettingText`): a product's blocked domains, with a placeholder while it is empty, a
+/// maximum length and the app's own check, said under the box when it refuses.
+[Route("/setting-text")] [Authorize(IsFramer)] [Render(CSR)] [Title("Text settings")]
+component SettingTextPage() {
+  live var s = ProductSettings.FirstOrDefault();
+  action ResetDomains() { s.BlockedDomains = ""; UnitOfWork.Commit(); }
+  render {
+    if (s != null) {
+      Stack(gap: "16px", p: 6) {
+        SettingsCard("The web") {
+          SettingText("Blocked domains", value: s.BlockedDomains, placeholder: "example.com, example.org/blog",
+                      maxLength: 60, check: DomainsProblem,
+                      help: "Sites the designer never searches or reads, separated by commas.",
+                      setFor: s.BlockedDomains == "" ? "" : s.Product, onReset: ResetDomains, readOnly: !IsOwner);
+        }
+      }
+    }
+  }
+}
+
+/// The app's own rule for the list: each part separated by commas is a domain, such as example.com.
+public string DomainsProblem(string text) {
+  foreach (var part in text.Split(',')) {
+    var domain = part.Trim();
+    if (domain != "" && !domain.Contains(".")) { return "Write each domain as example.com."; }
+  }
+  return "";
 }

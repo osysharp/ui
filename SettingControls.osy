@@ -1,6 +1,6 @@
 // Ui — SETTINGS EDITED IN PLACE (`using Osysharp.Ui;`): a card of setting rows, each with its name, what it does and
-// where its value comes from on the left and its control on the right — a switch, a choice, a number with its unit, or
-// a fact nobody changes — that saves where it stands.
+// where its value comes from on the left and its control on the right — a switch, a choice, a number with its unit, a
+// line of text, or a fact nobody changes — that saves where it stands.
 //
 // ⭐ ONE ROW, FOUR CONTROLS, ONE PROVENANCE LINE. Every row says where its value comes from under its help line, in one
 //   of four ways: the Default chip; "Set for <scope>" with who and when and a Reset link; Locked by an organisation's
@@ -8,8 +8,8 @@
 //   (`setFor`, `setBy`, `setWhen`, `lockedBy`, `lockedWhy`) — the row only draws them.
 //
 // ⭐ IT SAVES WHERE IT STANDS (`saves: SettingSaves.Immediate`, the default): a switch or a choice saves as it changes
-//   and says "Saved · Undo"; a typed number shows Cancel and Save once it is typed in, and checks its range on Save,
-//   with the sentence under the box. `SettingSaves.Explicit` leaves the edit in the page's unit of work for the
+//   and says "Saved · Undo"; a typed number or line of text shows Cancel and Save once it is typed in (Enter saves,
+//   Escape cancels), and checks its range, its length or the app's own check on Save, with the sentence under the box. `SettingSaves.Explicit` leaves the edit in the page's unit of work for the
 //   page's `SaveBar` instead — the row then draws its control and saves nothing itself.
 //
 // ⚑ EVERY COLOUR, LINE, HEIGHT AND PADDING IS A THEME TOKEN (`osy docs ui-setting-controls#tokens`), each defaulting to a
@@ -23,7 +23,7 @@ namespace Osysharp.Ui;
 public enum SettingSaves { Immediate, Explicit }
 
 /// A CARD OF SETTINGS — its title and what the group is for at the top, then its rows edge to edge, a line between
-/// each. Holds `SettingSwitch`, `SettingChoice`, `SettingNumber`, `SettingAlways` and `SettingRow(name: …)` rows.
+/// each. Holds `SettingSwitch`, `SettingChoice`, `SettingNumber`, `SettingText`, `SettingAlways` and `SettingRow(name: …)` rows.
 /// Its ground, edge, corners and head padding are the theme's (`Colors.SettingsCardBg`/`SettingsCardLine`,
 /// `Radius.SettingsCard`, `Space.SettingsCardHeadTop`/`SettingsCardHeadBottom`, `Space.SettingRowX`).
 /// In a test it is the region named by its title: `Ui.Click("Other products", within: "Designer tools")`.
@@ -254,7 +254,8 @@ component SettingChoice<T>(string label, Binding<T> value, T[] options = T.Membe
 
 /// A NUMBER TYPED IN PLACE — a setting's whole-number box with its unit inside it ("200,000 tokens"),
 /// `Length.SettingFieldW` wide on the right (on a phone the full width, 44 high). What is typed stays in the box until
-/// Save: Cancel and Save appear under it once the person types, Save checks `min`/`max` and says `outOfRange` (or
+/// Save: Cancel and Save appear under it once the person types (Enter saves and Escape cancels as they do), Save
+/// checks `min`/`max` and says `outOfRange` (or
 /// "Enter a number from <min> to <max>.") under the box when it is outside, else saves as `SettingSwitch` does.
 /// With `saves: Explicit` the box writes straight into the page's unit of work for the page's `SaveBar`, with no Cancel
 /// or Save of its own. Where its value comes from as on `SettingSwitch` (`setFor` reads "Set for <scope>", `resetTo`
@@ -287,8 +288,9 @@ component SettingNumber(string label, Binding<int> value, string unit = "", int 
   on change { if (!typing) { draft = value; } }
 
   action Typed() { typing = true; problem = ""; justSaved = false; }
-  action Cancel() { typing = false; problem = ""; }
+  action Cancel() { draft = value; typing = false; problem = ""; }
   action Save() {
+    if (!typing || saves == SettingSaves.Explicit) { return; }
     problem = "";
     if (draft < min || draft > max) {
       problem = outOfRange != "" ? outOfRange : "Enter a number from " + min.ToString("N0") + " to " + max.ToString("N0") + ".";
@@ -310,6 +312,11 @@ component SettingNumber(string label, Binding<int> value, string unit = "", int 
     justSaved = true;
     if (onSaved != null) { onSaved(); }
   }
+  // Enter saves and Escape cancels, while the box has the focus — the keyboard's Save and Cancel.
+  action Key(string key) {
+    if (key == "Enter") { Save(); }
+    else if (key == "Escape" && typing) { Cancel(); }
+  }
 
   render {
     SettingRowFace(label, help: help, chip: setFor == "" ? "" : "Set for " + setFor, setBy: setBy, setWhen: setWhen,
@@ -320,7 +327,9 @@ component SettingNumber(string label, Binding<int> value, string unit = "", int 
                         Layout.AtLeast(Tablet));
       } else {
         Stack(gap: "8px", align: Layout.AtLeast(Tablet) ? Align.End : Align.Stretch, w: "100%") {
-          Box(position: Position.Relative, w: Layout.AtLeast(Tablet) ? Length.SettingFieldW : "100%") {
+          // Enter and Escape typed in the box reach the row here: the box's own keys, heard where they bubble.
+          Box(position: Position.Relative, w: Layout.AtLeast(Tablet) ? Length.SettingFieldW : "100%", keys: [Enter, Escape],
+              onKeyDown: Key) {
             if (saves == SettingSaves.Explicit) {
               SettingNumberBox(label, value, unit, problem != "", lockedBy != "", Layout.AtLeast(Tablet), Typed);
             } else {
@@ -339,6 +348,124 @@ component SettingNumber(string label, Binding<int> value, string unit = "", int 
         }
       }
     }
+  }
+}
+
+/// A LINE OF TEXT TYPED IN PLACE — a setting's text box, `Length.SettingFieldW` wide on the right (on a phone the full
+/// width, 44 high), holding what is stored, or `placeholder` while it is empty. What is typed stays in the box until
+/// Save: Cancel and Save appear under it once the person types, and Enter saves and Escape cancels as they do. Save
+/// checks `maxLength` ("Enter at most 2,000 characters.") and then the app's own `check`, which answers "" or the sentence to
+/// show ("Write each domain as example.com."); a refusal is said under the box and nothing is stored. Otherwise it saves as
+/// `SettingSwitch` does, and a refused `saveWith` puts the box back to what is stored. With `saves: Explicit` the box
+/// writes straight into the page's unit of work for the page's `SaveBar`, with no Cancel or Save of its own. Where its
+/// value comes from as on `SettingNumber` (`setFor` reads "Set for <scope>"); `readOnly` draws the text alone, wrapped,
+/// or `emptyWords` when it is empty.
+/// In a test: `Ui.Fill("Blocked domains", "example.com")`, `Ui.Click("Save", within: "Blocked domains")` (or
+/// `Ui.Press("Enter")`), and `Assert.Visible("Write each domain as example.com.", within: "Blocked domains")` when it is refused.
+/// `reason: <the page's string>` ASKS WHY: a Why box goes under the control while it is typed, what is typed lands in
+/// that string, and the app's `saveWith` reads it — so a server function that refuses a change without a reason is
+/// answered. `reasonRequired: true` holds the save with "Say why first." while it is empty. `chipless: true` leaves
+/// out the Default chip, for an app that cannot say where a value comes from (Set for / Locked still show).
+/// `note: "<words>"` puts a line under the row, in the app's own words — "Latest reason: fewer sources".
+/// need: a text setting edited in place, type a name or a list and save it, a text setting with cancel and save, validate a text setting before saving, a setting with a placeholder and a maximum length
+/// e.g. `SettingText("Blocked domains", value: p.BlockedDomains, placeholder: "example.com, example.org/blog", maxLength: 2000, check: DomainsProblem, setFor: p.BlockedDomains == "" ? "" : p.Name, onReset: ResetDomains)`
+[Composable]
+component SettingText(string label, Binding<string> value, string placeholder = "", int maxLength = 0,
+                      Func<string, string>? check = null, string help = "", string setFor = "", string setBy = "",
+                      string setWhen = "", string resetTo = "", Action? onReset = null, string lockedBy = "",
+                      string lockedWhy = "", bool readOnly = false, SettingSaves saves = SettingSaves.Immediate,
+                      Func<string>? saveWith = null, Action? onSaved = null, Binding<string>? reason = null,
+                      bool reasonRequired = false, bool chipless = false, string note = "", string emptyWords = "Not set") {
+  // What is in the box: the stored text until the person types, so Cancel (or Escape) can put it back and nothing
+  // reaches the page before Save. Starts AT the stored text, so the first painted frame already shows it.
+  string draft = value;
+  bool typing = false;
+  bool justSaved = false;
+  string problem = "";
+
+  on change { if (!typing) { draft = value; } }
+
+  action Typed() { typing = true; problem = ""; justSaved = false; }
+  action Cancel() { draft = value; typing = false; problem = ""; }
+  action Save() {
+    if (!typing || saves == SettingSaves.Explicit) { return; }
+    problem = "";
+    if (maxLength > 0 && draft.Length > maxLength) {
+      problem = "Enter at most " + maxLength.ToString("N0") + " characters.";
+      return;
+    }
+    if (check != null) {
+      var refusal = check(draft);
+      if (refusal != "") { problem = refusal; return; }
+    }
+    if (reason != null && reasonRequired && reason.Trim() == "") { problem = "Say why first."; return; }
+    var before = value;
+    value = draft;
+    if (saveWith != null) {
+      var why = saveWith();
+      if (why != "") { problem = "Not saved — " + why; value = before; return; }
+    } else {
+      var refused = false;
+      try { UnitOfWork.Commit(); }
+      catch (ConflictException) { throw; }
+      catch (Exception ex) { problem = "Not saved — " + ex.Message; refused = true; }
+      if (refused) { UnitOfWork.Discard(); return; }
+    }
+    typing = false;
+    justSaved = true;
+    if (onSaved != null) { onSaved(); }
+  }
+  // Enter saves and Escape cancels, while the box has the focus — the keyboard's Save and Cancel.
+  action Key(string key) {
+    if (key == "Enter") { Save(); }
+    else if (key == "Escape" && typing) { Cancel(); }
+  }
+
+  render {
+    SettingRowFace(label, help: help, chip: setFor == "" ? "" : "Set for " + setFor, setBy: setBy, setWhen: setWhen,
+                   resetTo: resetTo, onReset: readOnly ? null : onReset, lockedBy: lockedBy, lockedWhy: lockedWhy,
+                   note: note, chipless: chipless) {
+      if (readOnly) {
+        Text(value == "" ? emptyWords : value, fontSize: FontSize.Label, fontWeight: FontWeight.Medium,
+             color: value == "" ? Colors.SettingHelpInk : Colors.SettingNameInk, minW: "0",
+             textAlign: Layout.AtLeast(Tablet) ? TextAlign.Right : TextAlign.Left, wordBreak: WordBreak.BreakWord);
+      } else {
+        Stack(gap: "8px", align: Layout.AtLeast(Tablet) ? Align.End : Align.Stretch, w: "100%", minW: "0") {
+          // Enter and Escape typed in the box reach the row here, as the number's do.
+          Box(w: Layout.AtLeast(Tablet) ? Length.SettingFieldW : "100%", maxW: "100%", keys: [Enter, Escape], onKeyDown: Key) {
+            if (saves == SettingSaves.Explicit) {
+              SettingTextBox(label, value, placeholder, problem != "", lockedBy != "", Layout.AtLeast(Tablet), Typed);
+            } else {
+              SettingTextBox(label, draft, placeholder, problem != "", lockedBy != "", Layout.AtLeast(Tablet), Typed);
+            }
+          }
+          if (reason != null && (typing || saves == SettingSaves.Explicit)) { SettingReasonBox(label, reason); }
+          if (problem != "") { SettingProblem(problem); }
+          if (typing && saves == SettingSaves.Immediate) {
+            Row(gap: "8px", justify: Justify.End) {
+              Button("Cancel", onPress: Cancel, tone: Tone.Ghost, size: Size.Sm);
+              Button("Save", onPress: Save, tone: Tone.Primary, size: Size.Sm);
+            }
+          }
+          if (justSaved) { Row(justify: Justify.End) { SettingSavedNote(null); } }
+        }
+      }
+    }
+  }
+}
+
+/// The text's box: the input in the control line, `placeholder` in it while it is empty.
+[Composable, Part]
+component SettingTextBox(string label, Binding<string> value, string placeholder, bool invalid, bool locked, bool wide,
+                         Action onTyped) {
+  render {
+    Input(value: value, onInput: onTyped, disabled: locked, label: label, placeholder: placeholder, invalid: invalid,
+          w: "100%",
+          h: wide ? Length.SettingControlH : Length.SettingControlHTouch, px: "10px", borderW: 1,
+          border: invalid ? Colors.BorderDanger : Colors.ControlBorder, rounded: Radius.SettingControl,
+          bg: locked ? Colors.SettingLockedBg : Colors.Surface, color: Colors.OnSurface, fontWeight: FontWeight.Medium,
+          fontSize: wide ? FontSize.SettingControlFont : FontSize.SettingControlFontTouch,
+          fontFamily: Font.Sans, textOverflow: TextOverflow.Ellipsis);
   }
 }
 
